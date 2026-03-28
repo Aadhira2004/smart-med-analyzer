@@ -9,7 +9,7 @@ st.set_page_config(page_title="Smart Medical Analyzer", layout="wide")
 # Professional UI Header
 st.title("🩺 Smart Medical Report Analyzer")
 st.markdown("### OCR and AI Clinical Decision Support")
-st.info("Project by Suraj j & Aslin j | Guided by Mrs. S. Arya")
+st.info("Project by Suraj J & Aslin J | Guided by MRS.DHANEES SURYA JENIFER K")
 
 # Sidebar for instructions
 with st.sidebar:
@@ -73,4 +73,4 @@ if uploaded_file is not None:
             st.code(raw_text)
 
 st.divider()
-st.caption("Rohini College of Engineering and Technology - Department of CSE")
+st.caption("Rohini College of Engineering and Technology - Department of BME")
