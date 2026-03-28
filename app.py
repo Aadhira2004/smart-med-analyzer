@@ -1,76 +1,76 @@
-import os
-import re
+import streamlit as st
 import pytesseract
-from flask import Flask, render_template, request, redirect, Response
 from PIL import Image
+import re
 
-app = Flask(__name__)
+# Page Config
+st.set_page_config(page_title="Smart Medical Analyzer", layout="wide")
 
-# Configuration for file uploads
-app.config['UPLOAD_FOLDER'] = 'uploads'
-os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
+# Professional UI Header
+st.title("🩺 Smart Medical Report Analyzer")
+st.markdown("### OCR and AI Clinical Decision Support")
+st.info("Project by Suraj j & Aslin j | Guided by Mrs. S. Arya")
 
-def analyze_text(text):
-    """
-    Processes extracted text to identify abnormal values.
-    Analyzes 5 main health markers for clinical decision support.
-    """
-    results = []
+# Sidebar for instructions
+with st.sidebar:
+    st.header("How to use")
+    st.write("1. Upload a clear image of a medical report.")
+    st.write("2. The system will extract text using OCR.")
+    st.write("3. AI will identify abnormal values.")
+
+# File Uploader
+uploaded_file = st.file_uploader("Upload Medical Report (JPG/PNG)", type=["jpg", "png", "jpeg"])
+
+if uploaded_file is not None:
+    # Display the uploaded image
+    image = Image.open(uploaded_file)
+    st.image(image, caption='Uploaded Report', width=400)
     
-    # 5 Main Analyzers: (Name, Regex Pattern, High Threshold, Unit, Health Context)
-    biomarkers = [
-        ("Diabetes (Glucose)", r'Glucose\s*[:|-]?\s*(\d+)', 100, "mg/dL", "Diabetes Risk"),
-        ("Heart Health (Cholesterol)", r'Cholesterol\s*[:|-]?\s*(\d+)', 200, "mg/dL", "Cardiovascular Risk"),
-        ("Kidney Function (Creatinine)", r'Creatinine\s*[:|-]?\s*(\d+\.?\d*)', 1.2, "mg/dL", "Renal Health"),
-        ("Anemia Check (Hemoglobin)", r'Hemoglobin\s*[:|-]?\s*(\d+\.?\d*)', 13.0, "g/dL", "Blood Health"),
-        ("Infection Marker (WBC)", r'WBC\s*[:|-]?\s*(\d+\.?\d*)', 11.0, "10^3/µL", "Immune Response")
-    ]
-
-    for name, pattern, threshold, unit, context in biomarkers:
-        match = re.search(pattern, text, re.IGNORECASE)
-        if match:
-            val = float(match.group(1))
-            status = "⚠️ Abnormal" if val > threshold else "✅ Normal"
-            results.append(f"<b>{name}:</b> {val} {unit} — {status} ({context})")
-    
-    if not results:
-        results.append("No specific biomarkers detected. Please ensure the report scan is clear.")
-    
-    return results
-
-@app.route('/', methods=['GET', 'POST'])
-def upload_file():
-    if request.method == 'POST':
-        if 'file' not in request.files:
-            return redirect(request.url)
-        file = request.files['file']
-        if file.filename == '':
-            return redirect(request.url)
-        
-        path = os.path.join(app.config['UPLOAD_FOLDER'], file.filename)
-        file.save(path)
-
-        # OCR: Extract text from image
+    # 1. OCR Extraction (Processing Layer)
+    with st.spinner('Extracting clinical data using OCR...'):
         try:
-            raw_text = pytesseract.image_to_string(Image.open(path))
-            analysis = analyze_text(raw_text)
+            raw_text = pytesseract.image_to_string(image)
         except Exception as e:
-            raw_text = "Error processing image."
-            analysis = ["Could not perform analysis."]
-        
-        return render_template('index.html', text=raw_text, analysis=analysis)
-    
-    return render_template('index.html')
+            st.error("OCR Error: Ensure Tesseract is installed in packages.txt")
+            raw_text = ""
 
-@app.route('/download', methods=['POST'])
-def download():
-    content = request.form.get('content')
-    clean_content = content.replace('<b>', '').replace('</b>', '')
-    return Response(
-        clean_content,
-        mimetype="text/plain",
-        headers={"Content-disposition": "attachment; filename=medical_summary.txt"}
-    )
+    if raw_text:
+        # 2. AI Analysis Logic (5 Main Analyzers)
+        biomarkers = [
+            ("Diabetes (Glucose)", r'Glucose\s*[:|-]?\s*(\d+)', 100, "mg/dL"),
+            ("Heart Health (Cholesterol)", r'Cholesterol\s*[:|-]?\s*(\d+)', 200, "mg/dL"),
+            ("Kidney Function (Creatinine)", r'Creatinine\s*[:|-]?\s*(\d+\.?\d*)', 1.2, "mg/dL"),
+            ("Anemia Check (Hemoglobin)", r'Hemoglobin\s*[:|-]?\s*(\d+\.?\d*)', 13.0, "g/dL"),
+            ("Infection Marker (WBC)", r'WBC\s*[:|-]?\s*(\d+\.?\d*)', 11.0, "10^3/µL")
+        ]
 
-if __name__ == '__main__':
-    app.run(port=5001, debug=True)
+        col1, col2 = st.columns(2)
+
+        with col1:
+            st.subheader("📊 AI Diagnostic Summary")
+            analysis_summary = []
+            for name, pattern, threshold, unit in biomarkers:
+                match = re.search(pattern, raw_text, re.IGNORECASE)
+                if match:
+                    val = float(match.group(1))
+                    if val > threshold:
+                        msg = f"❌ {name}: {val} {unit} — ABNORMAL"
+                        st.error(msg)
+                    else:
+                        msg = f"✅ {name}: {val} {unit} — NORMAL"
+                        st.success(msg)
+                    analysis_summary.append(msg)
+            
+            if not analysis_summary:
+                st.warning("No specific biomarkers detected in the text.")
+            else:
+                # Download Button for Summary
+                summary_text = "\n".join(analysis_summary)
+                st.download_button("📥 Download Analysis Summary", summary_text, file_name="medical_summary.txt")
+
+        with col2:
+            st.subheader("📄 Extracted Clinical Data")
+            st.code(raw_text)
+
+st.divider()
+st.caption("Rohini College of Engineering and Technology - Department of CSE")
