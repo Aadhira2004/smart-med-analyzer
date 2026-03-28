@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Smart Medical Analyzer</title>
+    <style>
+        :root {
+            --primary: #1a2a6c;
+            --secondary: #00d2ff;
+            --danger: #ff416c;
+            --success: #2ecc71;
+            --bg: #f8f9fa;
+        }
+
+        body {
+            font-family: 'Segoe UI', sans-serif;
+            background-color: var(--bg);
+            margin: 0;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 900px;
+            margin: auto;
+            background: white;
+            padding: 40px;
+            border-radius: 15px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            border-bottom: 2px solid var(--secondary);
+            margin-bottom: 30px;
+        }
+
+        .upload-section {
+            background: #f1f4f9;
+            border: 2px dashed var(--secondary);
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .btn {
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 10px 25px;
+            border-radius: 20px;
+            cursor: pointer;
+            font-weight: bold;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+            margin-top: 30px;
+        }
+
+        .card {
+            border: 1px solid #ddd;
+            padding: 15px;
+            border-radius: 8px;
+        }
+
+        .status-item {
+            list-style: none;
+            padding: 10px;
+            margin-bottom: 5px;
+            border-left: 5px solid #ccc;
+            background: #f9f9f9;
+        }
+
+        .alert { border-left-color: var(--danger); color: #c0392b; }
+        .success { border-left-color: var(--success); color: #27ae60; }
+
+        pre {
+            background: #2c3e50;
+            color: white;
+            padding: 10px;
+            height: 250px;
+            overflow-y: auto;
+            font-size: 12px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="header">
+        <h1>Smart Medical Report Analyzer</h1>
+        <p>OCR and AI Clinical Decision Support</p>
+    </div>
+
+    <div class="upload-section">
+        <form method="post" enctype="multipart/form-data">
+            <input type="file" name="file" accept="image/*" required>
+            <button type="submit" class="btn">Analyze Report</button>
+        </form>
+    </div>
+
+    {% if analysis %}
+    <div class="results-grid">
+        <div class="card">
+            <h3>Diagnostic Summary</h3>
+            <ul style="padding:0;">
+                {% for item in analysis %}
+                <li class="status-item {{ 'alert' if 'Abnormal' in item else 'success' }}">
+                    {{ item|safe }}
+                </li>
+                {% endfor %}
+            </ul>
+            <form action="/download" method="post">
+                <input type="hidden" name="content" value="{{ analysis|join('\n') }}">
+                <button type="submit" class="btn" style="background:var(--success)">Download Summary</button>
+            </form>
+        </div>
+
+        <div class="card">
+            <h3>Extracted Text</h3>
+            <pre>{{ text }}</pre>
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+</body>
+</html>
